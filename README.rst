@@ -79,7 +79,7 @@ Otherwise, you can download the repository for the most cutting edge additions::
 
     git clone https://github.com/maljovec/flatpy.git
     cd flatpy
-    python setup.py [build|develop|install]
+    pip install .
 
 .. end-install
 
@@ -102,7 +102,7 @@ Usage
     plt.show()
 
 
-.. image:: images/schwefel.png
+.. image:: https://raw.githubusercontent.com/maljovec/flatpy/main/images/schwefel.png
     :align: center
     :alt: flatpy
 
