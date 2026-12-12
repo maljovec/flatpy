@@ -2,13 +2,9 @@
 requires = ["setuptools>=45", "setuptools_scm[toml]>=6.2", "wheel"]
 build-backend = "setuptools.build_meta"
 
-dependencies = [
-    "scipy",
-    "numpy",
-]
-
 [project]
 name = "flatpy"
+description = "A library of scalar test functions for optimization and analysis in arbitrary dimensions"
 authors = [
     {name = "Dan Maljovec", email = "maljovec002@gmail.com"},
 ]
@@ -17,16 +13,21 @@ classifiers = [
 	"Development Status :: 3 - Alpha",
 	"Intended Audience :: Science/Research",
 	"License :: OSI Approved :: BSD License",
-	"Programming Language :: C++",
+	"Operating System :: OS Independent",
 	"Programming Language :: Python :: 3",
+	"Programming Language :: Python :: 3 :: Only",
 	"Topic :: Scientific/Engineering :: Mathematics",
 ]
 requires-python = ">=3.11"
-dynamic = ["version", "description"]
+dependencies = [
+    "numpy",
+    "scipy",
+]
+dynamic = ["version"]
 
 [project.urls]
-Documentation = "https://flatpy.readthedocs.io/en/latest/"
 Source = "https://github.com/maljovec/flatpy"
+Issues = "https://github.com/maljovec/flatpy/issues"
 
 [tool.bandit]
 skips = ["B101"]
@@ -35,9 +36,6 @@ exclude_dirs = ["tests", ".tox", ".venv"]
 [tool.black]
 line-length = 88
 target-version = ['py37']
-
-[tool.distutils.bdist_wheel]
-universal = true
 
 [tool.isort]
 profile = "black"
@@ -55,7 +53,6 @@ files = "flatpy"
 
 [tool.pytest.ini_options]
 addopts = [
-	"--ignore", "setup.py",
 	"--tb", "native",
 	"--strict-markers",
 	"--durations=20",
@@ -63,5 +60,8 @@ addopts = [
 	"--cov=flatpy",
 ]
 testpaths = ["tests"]
+
+[tool.setuptools]
+packages = ["flatpy"]
 
 [tool.setuptools_scm]
