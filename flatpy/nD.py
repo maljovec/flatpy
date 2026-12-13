@@ -1,10 +1,13 @@
 import math
 
 import numpy as np
-import scipy.optimize  # type: ignore
+import numpy.typing as npt
+import scipy.optimize
 
 
-def ackley(x, a=20, b=0.2, c=2 * math.pi):
+def ackley(
+    x: npt.ArrayLike, a: float = 20, b: float = 0.2, c: float = 2 * math.pi
+) -> npt.NDArray[np.float64]:
     x = 2 * np.atleast_2d(x) - 1
     d = x.shape[1]
 
@@ -22,10 +25,10 @@ def ackley(x, a=20, b=0.2, c=2 * math.pi):
     return y
 
 
-def decay(x):
+def decay(x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x = np.atleast_2d(x)
     d = x.shape[1]
-    eps = 0
+    eps = np.zeros(x.shape[0])
     for i in range(d):
         eps += x[:, i] * 1e-6
 
@@ -39,7 +42,7 @@ def decay(x):
     return ans
 
 
-def diagonal(x, max_count=3):
+def diagonal(x: npt.ArrayLike, max_count: int = 3) -> npt.NDArray[np.float64]:
     x = np.atleast_2d(x)
     d = x.shape[1]
 
@@ -60,27 +63,27 @@ def diagonal(x, max_count=3):
     return diag_dist * func
 
 
-def checkerBoard(x):
+def checkerBoard(x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x = np.atleast_2d(x)
     d = x.shape[1]
 
-    periodicTerm = 1
+    periodicTerm = np.ones(x.shape[0])
     for i in range(d):
         sgn = np.cos(x[:, i] * math.pi) / abs(np.cos(x[:, i] * math.pi))
         periodicTerm *= sgn * abs(np.cos(x[:, i] * math.pi)) ** (1 / 7.0)
     return periodicTerm
 
 
-def flatTop(x):
+def flatTop(x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     return checkerBoard(x) * decay(x)
 
 
-def rosenbrock(x):
+def rosenbrock(x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x = 4.8 * np.atleast_2d(x) - 2.4
     return scipy.optimize.rosen(x.T)
 
 
-def salomon(x):
+def salomon(x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x = 2 * np.atleast_2d(x) - 1
     d = x.shape[1]
 
@@ -91,7 +94,7 @@ def salomon(x):
     return 1 - np.cos(2 * math.pi * summand) + 0.1 * summand
 
 
-def schwefel(x):
+def schwefel(x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x = 1000 * np.atleast_2d(x) - 500
     d = x.shape[1]
 
@@ -101,7 +104,7 @@ def schwefel(x):
     return retValue
 
 
-def shekel(x):
+def shekel(x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x = 10 * np.atleast_2d(x)
     d = x.shape[1]
 

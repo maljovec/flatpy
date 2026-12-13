@@ -33,17 +33,6 @@ Issues = "https://github.com/maljovec/flatpy/issues"
 skips = ["B101"]
 exclude_dirs = ["tests", ".tox", ".venv"]
 
-[tool.mypy]
-ignore_missing_imports = true
-show_error_codes = true
-show_error_context = true
-show_traceback = true
-strict = false
-strict_optional = false
-implicit_reexport = true
-allow_redefinition = true
-files = "flatpy"
-
 [tool.pytest.ini_options]
 addopts = [
 	"--tb", "native",
@@ -61,7 +50,13 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
 
+[tool.ty.environment]
+python-version = "3.11"
+
 [tool.setuptools]
 packages = ["flatpy"]
+
+[tool.setuptools.package-data]
+flatpy = ["py.typed"]
 
 [tool.setuptools_scm]

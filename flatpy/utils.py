@@ -1,13 +1,16 @@
 import numpy as np
+import numpy.typing as npt
 
 
-def generate_test_grid_2d(resolution=40):
+def generate_test_grid_2d(resolution: int = 40) -> npt.NDArray[np.float64]:
     """ """
     x, y = np.mgrid[0 : 1 : (resolution * 1j), 0 : 1 : (resolution * 1j)]
     return np.vstack([x.ravel(), y.ravel()]).T
 
 
-def unpack_2d(_x):
+def unpack_2d(
+    _x: npt.ArrayLike,
+) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
     """
     Helper function for splitting 2D data into x and y component to make
     equations simpler
@@ -18,11 +21,15 @@ def unpack_2d(_x):
     return x, y
 
 
-def gaussian_2d(x, mu=0.75, sigma=0.25):
+def gaussian_2d(
+    x: npt.NDArray[np.float64], mu: float = 0.75, sigma: float = 0.25
+) -> np.float64:
     return np.exp(-sum((x - mu) ** 2 / (2 * sigma**2)))
 
 
-def add_nonuniform_noise(field, noise_level):
+def add_nonuniform_noise(
+    field: npt.NDArray[np.float64], noise_level: float
+) -> npt.NDArray[np.float64]:
     epsilon = np.random.uniform(-noise_level, noise_level, field.shape)
     amplitude = np.ones(field.shape)
     for row in range(amplitude.shape[0]):
@@ -33,14 +40,19 @@ def add_nonuniform_noise(field, noise_level):
     return field + amplitude * epsilon
 
 
-def add_uniform_noise(field, noise_level):
+def add_uniform_noise(
+    field: npt.NDArray[np.float64], noise_level: float
+) -> npt.NDArray[np.float64]:
     epsilon = np.random.uniform(-noise_level, noise_level, field.shape)
     return field + epsilon
 
 
 def add_nonparametric_uniform_noise(
-    field, noise_level, outlier_percent, outlier_distance
-):
+    field: npt.NDArray[np.float64],
+    noise_level: float,
+    outlier_percent: float,
+    outlier_distance: float,
+) -> npt.NDArray[np.float64]:
     epsilon = np.random.uniform(-noise_level, noise_level, field.shape)
     outlier_mask = np.random.choice(
         a=[True, False],
@@ -51,7 +63,9 @@ def add_nonparametric_uniform_noise(
     return field + epsilon
 
 
-def add_simulated_simplicity(field, epsilon=1e-6):
+def add_simulated_simplicity(
+    field: npt.NDArray[np.float64], epsilon: float = 1e-6
+) -> npt.NDArray[np.float64]:
     # TODO: this is not right
     for d in range(len(field.shape)):
         field += epsilon * np.linspace(0, 1, field.shape[d])

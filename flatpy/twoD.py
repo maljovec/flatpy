@@ -1,12 +1,13 @@
 import math
 
 import numpy as np
-import scipy.special  # type: ignore
+import numpy.typing as npt
+import scipy.special
 
 from flatpy.utils import unpack_2d
 
 
-def gerber(_x):
+def gerber(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, y = unpack_2d(_x)
     return (
         (2.0 / 4.0) * np.exp(-((x - 0.25) ** 2) / 0.09)
@@ -16,7 +17,7 @@ def gerber(_x):
     )
 
 
-def gerber_rotated(_x):
+def gerber_rotated(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     theta = math.pi / 6.0
     u, v = unpack_2d(_x)
     u = u + 0.0
@@ -31,7 +32,13 @@ def gerber_rotated(_x):
     )
 
 
-def local_bumps(x, y, amplitude=1.0 / 4.0, cx=0.5, cy=0.5):
+def local_bumps(
+    x: npt.NDArray[np.float64],
+    y: npt.NDArray[np.float64],
+    amplitude: float = 1.0 / 4.0,
+    cx: float = 0.5,
+    cy: float = 0.5,
+) -> npt.NDArray[np.float64]:
     nx_off = cx - 0.1
     px_off = cx + 0.1
     ny_off = cy - 0.1
@@ -45,7 +52,7 @@ def local_bumps(x, y, amplitude=1.0 / 4.0, cx=0.5, cy=0.5):
     )
 
 
-def gerber_bumpy(_x):
+def gerber_bumpy(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, y = unpack_2d(_x)
     return (
         gerber(_x)
@@ -54,7 +61,7 @@ def gerber_bumpy(_x):
     )
 
 
-def gerber_smeared(_x):
+def gerber_smeared(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, y = unpack_2d(_x)
     return (
         (1.0 / 2.0) * np.exp(-((x - 0.25) ** 2) / 0.09)
@@ -63,7 +70,7 @@ def gerber_smeared(_x):
     )
 
 
-def goldstein_price(_x):
+def goldstein_price(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, y = unpack_2d(_x)
     xa = 4 * x - 2
     ya = 4 * y - 2
@@ -78,12 +85,12 @@ def goldstein_price(_x):
     return term1 * term2
 
 
-def hill(_x):
+def hill(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, y = unpack_2d(_x)
     return np.exp(-((x - 0.55) ** 2 + (y - 0.75) ** 2) / 0.125) + 0.01 * (x + y)
 
 
-def hill_sided(_x):
+def hill_sided(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, y = unpack_2d(_x)
     center_x = 0.5
     center_y = 0.5
@@ -108,7 +115,7 @@ def hill_sided(_x):
     return alpha_x * h1 + (1.0 - alpha_x) * h2
 
 
-def himmelblau(_x):
+def himmelblau(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, y = unpack_2d(_x)
     x = 12 * x - 6
     y = 12 * y - 6
@@ -116,7 +123,7 @@ def himmelblau(_x):
     return (x**2 + y - 11) ** 2 + (x + y**2 - 7) ** 2
 
 
-def hinge(_x):
+def hinge(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, _ = unpack_2d(_x)
     # x = math.pi/4.*(x)
     # y = math.pi/4.*(y)
@@ -124,12 +131,12 @@ def hinge(_x):
     return np.abs(x - 0.55)
 
 
-def ranjan(_x):
+def ranjan(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, y = unpack_2d(_x)
     return x + y + x * y
 
 
-def ridge(_x):
+def ridge(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, y = unpack_2d(_x)
     theta = math.pi / 3.0
     sigx = 0.05
@@ -152,7 +159,7 @@ def ridge(_x):
     )
 
 
-def ridge_rounded(_x):
+def ridge_rounded(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, y = unpack_2d(_x)
     theta = math.pi / 3.0
     sigx = 0.05
@@ -171,7 +178,7 @@ def ridge_rounded(_x):
     )
 
 
-def strangulation(_x):
+def strangulation(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     x, y = unpack_2d(_x)
     eps = 0.001
     return (
