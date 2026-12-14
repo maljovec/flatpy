@@ -1,10 +1,11 @@
 import numpy as np
 import pytest
+import scipy.optimize
 
 from flatpy import twoD
 from flatpy.utils import generate_test_grid_2d
 
-FUNCTIONS = sorted({**twoD.available_functions, "ranjan": twoD.ranjan}.items())
+FUNCTIONS = sorted(twoD.available_functions.items())
 
 
 @pytest.fixture
@@ -56,6 +57,21 @@ def test_extra_dimensions_are_ignored(name, func, rng):
 
 
 def test_registry_lists_every_function():
+    assert set(twoD.available_functions) == {
+        "gerber",
+        "gerber_rotated",
+        "gerber_bumpy",
+        "gerber_smeared",
+        "goldstein_price",
+        "hill",
+        "hill_sided",
+        "himmelblau",
+        "hinge",
+        "ranjan",
+        "ridge",
+        "ridge_rounded",
+        "strangulation",
+    }
     for name, func in twoD.available_functions.items():
         assert func is getattr(twoD, name)
 
@@ -90,6 +106,24 @@ def test_himmelblau_reference_value():
 )
 def test_ranjan_values(point, expected):
     np.testing.assert_allclose(twoD.ranjan(point), expected)
+
+
+def test_ranjan_center():
+    # Ranjan, Bingham & Michailidis (2008), Example 1: y = x1 + x2 + x1 x2.
+    np.testing.assert_allclose(twoD.ranjan([0.5, 0.5]), 1.25)
+
+
+def test_ranjan_contour_of_interest():
+    # S(1.5) is the curve x2 = (1.5 - x1) / (1 + x1).
+    x1 = np.linspace(0.5, 1, 11)
+    x2 = (1.5 - x1) / (1 + x1)
+    np.testing.assert_allclose(twoD.ranjan(np.column_stack([x1, x2])), 1.5)
+    np.testing.assert_allclose(twoD.ranjan([0.5, 2 / 3]), 1.5)
+
+
+def test_ranjan_extrema(grid):
+    np.testing.assert_allclose(grid_argmin(twoD.ranjan, grid), [0, 0])
+    np.testing.assert_allclose(grid_argmax(twoD.ranjan, grid), [1, 1])
 
 
 # flatpy's own topology test functions (no published reference).
@@ -133,6 +167,12 @@ def test_hill_peak(grid):
     np.testing.assert_allclose(twoD.hill([0.55, 0.75]), 1.013)
 
 
+def test_hill_maximum():
+    result = scipy.optimize.minimize(lambda p: -twoD.hill(p)[0], [0.5, 0.5], tol=1e-12)
+    np.testing.assert_allclose(result.x, [0.550625, 0.750625], atol=1e-5)
+    np.testing.assert_allclose(-result.fun, 1.01301, atol=1e-5)
+
+
 def test_hill_sided_center_blends_both_hills():
     # alpha = 1/2 at the center, so f = (3 + 1) / 2 + 0.01 (0.5 + 0.5).
     np.testing.assert_allclose(twoD.hill_sided([0.5, 0.5]), 2.01)
@@ -149,6 +189,7 @@ def test_hinge_is_absolute_distance_from_crease(rng):
     x = rng.uniform(size=(10, 2))
     np.testing.assert_allclose(twoD.hinge(x), np.abs(x[:, 0] - 0.55))
     np.testing.assert_allclose(twoD.hinge([0.55, 0.9]), 0)
+    np.testing.assert_allclose(twoD.hinge([0.0, 0.3]), 0.55)
 
 
 @pytest.mark.parametrize(
@@ -157,6 +198,54 @@ def test_hinge_is_absolute_distance_from_crease(rng):
 def test_ridge_valley_is_global_minimum(func, low, grid):
     np.testing.assert_allclose(grid_argmin(func, grid), low)
     assert func(low) < -0.45
+
+
+@pytest.mark.parametrize(
+    "func, start, minimizer, minimum",
+    [
+        (twoD.ridge, [0.25, 0.25], [0.2504, 0.2495], -0.49654),
+        (twoD.ridge_rounded, [0.3, 0.25], [0.3005, 0.2494], -0.49630),
+    ],
+)
+def test_ridge_minimum(func, start, minimizer, minimum):
+    result = scipy.optimize.minimize(lambda p: func(p)[0], start, tol=1e-12)
+    np.testing.assert_allclose(result.x, minimizer, atol=1e-4)
+    np.testing.assert_allclose(result.fun, minimum, atol=1e-5)
+
+
+@pytest.mark.parametrize(
+    "func, points, expected",
+    [
+        (
+            twoD.ridge,
+            [
+                [0.25, 0.25],
+                [0.2, 0.3],
+                [0.3, 0.2],
+                [0.15, 0.35],
+                [0.3, 0.3],
+                [0.2, 0.2],
+            ],
+            [-0.496535, -0.415639, -0.418797, -0.242298, -0.041262, -0.043219],
+        ),
+        (
+            twoD.ridge_rounded,
+            [
+                [0.3, 0.25],
+                [0.25, 0.3],
+                [0.35, 0.2],
+                [0.2, 0.35],
+                [0.35, 0.3],
+                [0.25, 0.2],
+            ],
+            [-0.496289, -0.41516, -0.41869, -0.24152, -0.040783, -0.042361],
+        ),
+    ],
+)
+def test_ridge_valley_keeps_its_original_shape(func, points, expected):
+    # Values from before the valley was rewritten as a standard rotated
+    # Gaussian: along the valley the function stays low, across it it rises
+    np.testing.assert_allclose(func(points), expected, atol=2e-6)
 
 
 def test_strangulation_center_peak_and_dips(grid):

@@ -84,3 +84,18 @@ def test_add_simulated_simplicity_breaks_ties(field):
     assert result.shape == (4, 4)
     assert len(np.unique(result)) > 1
     assert np.all(np.abs(result) <= 2e-6)
+
+
+def test_add_simulated_simplicity_modifies_in_place(field):
+    assert utils.add_simulated_simplicity(field) is field
+
+
+def test_add_simulated_simplicity_varies_only_along_last_axis(field):
+    result = utils.add_simulated_simplicity(field)
+    np.testing.assert_allclose(result, np.broadcast_to(result[0], result.shape))
+    np.testing.assert_allclose(result[0], 2e-6 * np.linspace(0, 1, 4))
+
+
+def test_add_simulated_simplicity_rejects_mismatched_axes():
+    with pytest.raises(ValueError):
+        utils.add_simulated_simplicity(np.zeros((3, 4)))

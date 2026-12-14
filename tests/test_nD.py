@@ -3,8 +3,18 @@ import pytest
 
 from flatpy import nD
 
-FUNCTIONS = sorted(nD.available_functions.items())
+# shekel is a deprecated alias of modified_shekel, tested on its own below.
+FUNCTIONS = sorted(
+    (name, func) for name, func in nD.available_functions.items() if name != "shekel"
+)
 DIMENSIONS = [1, 2, 5]
+# Rosenbrock needs at least two coordinates.
+CASES = [
+    (name, func, d)
+    for name, func in FUNCTIONS
+    for d in DIMENSIONS
+    if not (name == "rosenbrock" and d < 2)
+]
 
 
 @pytest.fixture
@@ -12,8 +22,7 @@ def rng():
     return np.random.default_rng(0)
 
 
-@pytest.mark.parametrize("name, func", FUNCTIONS)
-@pytest.mark.parametrize("d", DIMENSIONS)
+@pytest.mark.parametrize("name, func, d", CASES)
 def test_single_point_returns_one_value(name, func, d, rng):
     y = func(rng.uniform(size=d))
     assert y.shape == (1,)
@@ -21,8 +30,7 @@ def test_single_point_returns_one_value(name, func, d, rng):
     assert np.all(np.isfinite(y))
 
 
-@pytest.mark.parametrize("name, func", FUNCTIONS)
-@pytest.mark.parametrize("d", DIMENSIONS)
+@pytest.mark.parametrize("name, func, d", CASES)
 def test_batch_returns_one_value_per_point(name, func, d, rng):
     x = rng.uniform(size=(7, d))
     y = func(x)
@@ -49,6 +57,7 @@ def test_registry_lists_every_function():
         "checkerBoard",
         "diagonal",
         "flatTop",
+        "modified_shekel",
         "rosenbrock",
         "salomon",
         "schwefel",
@@ -91,9 +100,11 @@ def test_rosenbrock_matches_reference_value():
     np.testing.assert_allclose(nD.rosenbrock([0.5, 0.5]), 1)
 
 
-def test_rosenbrock_is_zero_in_one_dimension():
-    # The Rosenbrock sum runs over consecutive pairs, so it is empty for d = 1.
-    np.testing.assert_array_equal(nD.rosenbrock(np.linspace(0, 1, 5)[:, None]), 0)
+@pytest.mark.parametrize("x", [[0.5], [[0.1], [0.9]]])
+def test_rosenbrock_rejects_one_dimension(x):
+    # The Rosenbrock sum runs over consecutive pairs, so it needs d >= 2.
+    with pytest.raises(ValueError, match="at least 2 dimensions"):
+        nD.rosenbrock(x)
 
 
 @pytest.mark.parametrize("d", DIMENSIONS)
@@ -124,18 +135,45 @@ def test_schwefel_minimum_is_global(d, rng):
 
 
 @pytest.mark.parametrize("d", DIMENSIONS)
-def test_shekel_peaks_at_domain_center(d, rng):
-    # flatpy's Shekel is an n-D variant with four foxholes, to be maximized; the
-    # deepest (c = 0.25) sits at the domain center. See TASK-93.7 / issue #9.
-    center = nD.shekel(np.full(d, 0.5))
+def test_modified_shekel_peaks_at_domain_center(d, rng):
+    # flatpy's own n-D Shekel variant with four foxholes, to be maximized; the
+    # deepest (c = 0.25) sits at the domain center. See issue #9.
+    center = nD.modified_shekel(np.full(d, 0.5))
     assert center > 1 / 0.25
-    assert np.all(nD.shekel(rng.uniform(size=(100, d))) < center)
+    assert np.all(nD.modified_shekel(rng.uniform(size=(100, d))) < center)
 
 
-def test_shekel_foxhole_order():
+def test_modified_shekel_center_value():
+    np.testing.assert_allclose(nD.modified_shekel([0.5, 0.5]), 4.081, atol=5e-4)
+
+
+def test_modified_shekel_foxhole_order():
     # Shallower foxholes (larger c) give lower peaks.
-    center, corner, odd_low = nD.shekel([[0.5, 0.5], [1.0, 1.0], [0.1, 0.9]])
+    center, corner, odd_low = nD.modified_shekel([[0.5, 0.5], [1.0, 1.0], [0.1, 0.9]])
     assert center > corner > odd_low > 1
+
+
+@pytest.mark.parametrize("d", DIMENSIONS)
+def test_modified_shekel_foxhole_centers(d):
+    # Each foxhole center gets at least 1 / c_i from its own term.
+    alternating = np.arange(d) % 2
+    centers = np.array(
+        [
+            np.full(d, 0.5),
+            np.ones(d),
+            np.where(alternating, 0.9, 0.1),
+            np.where(alternating, 0.1, 0.9),
+        ]
+    )
+    assert np.all(nD.modified_shekel(centers) > 1 / np.array([0.25, 0.5, 0.75, 1]))
+
+
+def test_shekel_is_deprecated_alias(rng):
+    x = rng.uniform(size=(10, 3))
+    with pytest.warns(DeprecationWarning, match="modified_shekel"):
+        y = nD.shekel(x)
+    np.testing.assert_array_equal(y, nD.modified_shekel(x))
+    assert nD.available_functions["shekel"] is nD.shekel
 
 
 # flatpy's own topology test functions (no published reference).
@@ -181,6 +219,32 @@ def test_checkerboard_flips_sign_across_cells():
     values = nD.checkerBoard([[0.25, 0.25], [0.75, 0.25], [0.75, 0.75]])
     assert values[0] > 0 > values[1]
     assert values[2] > 0
+
+
+@pytest.mark.parametrize("d", DIMENSIONS)
+def test_flattop_maximum_at_origin(d, rng):
+    np.testing.assert_allclose(nD.flatTop(np.zeros(d)), 1.1)
+    assert np.all(nD.flatTop(rng.uniform(size=(100, d))) < 1.1)
+
+
+@pytest.mark.parametrize("d", DIMENSIONS)
+def test_decay_maximum_at_origin(d, rng):
+    assert np.all(nD.decay(rng.uniform(size=(100, d))) < 1.1)
+
+
+@pytest.mark.parametrize("max_count", [1, 2, 3, 4])
+def test_diagonal_extrema(max_count):
+    # Maxima 0.5 at t = (k + 1/2) / m, minima -0.5 at t = k / m, on the diagonal.
+    t_max = (np.arange(max_count) + 0.5) / max_count
+    t_min = np.arange(max_count + 1) / max_count
+    for t, value in [(t_max, 0.5), (t_min, -0.5)]:
+        x = np.repeat(t[:, None], 3, axis=1)
+        np.testing.assert_allclose(nD.diagonal(x, max_count), value, atol=1e-12)
+
+
+def test_checkerboard_extrema_at_vertices():
+    vertices = np.array([[0, 0, 0], [1, 1, 0], [1, 0, 0], [1, 1, 1]])
+    np.testing.assert_allclose(nD.checkerBoard(vertices), [1, 1, -1, -1])
 
 
 def test_flattop_is_checkerboard_times_decay(rng):
