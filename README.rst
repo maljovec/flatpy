@@ -24,9 +24,9 @@ flatpy
         :target: https://www.codefactor.io/repository/github/maljovec/flatpy
         :alt: CodeFactor
 
-.. .. image:: https://readthedocs.org/projects/flatpy/badge/?version=latest
-..         :target: https://flatpy.readthedocs.io/en/latest/?badge=latest
-..         :alt: ReadTheDocs
+.. image:: https://readthedocs.org/projects/flatpy/badge/?version=latest
+        :target: https://flatpy.readthedocs.io/en/latest/?badge=latest
+        :alt: ReadTheDocs
 .. .. image:: https://pyup.io/repos/github/maljovec/flatpy/shield.svg
 ..         :target: https://pyup.io/repos/github/maljovec/flatpy/
 ..         :alt: Pyup
@@ -94,7 +94,7 @@ Usage
     import matplotlib.pyplot as plt
 
     X = flatpy.utils.generate_test_grid_2d(40)
-    x, y = flatpy.utils.unpack2D(X)
+    x, y = flatpy.utils.unpack_2d(X)
     z = flatpy.nD.schwefel(X)
     plt.figure()
     img = plt.tricontourf(x, y, z, cmap="cividis")
