@@ -26,6 +26,7 @@ dependencies = [
 dynamic = ["version"]
 
 [project.urls]
+Documentation = "https://flatpy.readthedocs.io"
 Source = "https://github.com/maljovec/flatpy"
 Issues = "https://github.com/maljovec/flatpy/issues"
 
