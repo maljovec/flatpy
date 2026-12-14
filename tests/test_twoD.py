@@ -213,6 +213,41 @@ def test_ridge_minimum(func, start, minimizer, minimum):
     np.testing.assert_allclose(result.fun, minimum, atol=1e-5)
 
 
+@pytest.mark.parametrize(
+    "func, points, expected",
+    [
+        (
+            twoD.ridge,
+            [
+                [0.25, 0.25],
+                [0.2, 0.3],
+                [0.3, 0.2],
+                [0.15, 0.35],
+                [0.3, 0.3],
+                [0.2, 0.2],
+            ],
+            [-0.496535, -0.415639, -0.418797, -0.242298, -0.041262, -0.043219],
+        ),
+        (
+            twoD.ridge_rounded,
+            [
+                [0.3, 0.25],
+                [0.25, 0.3],
+                [0.35, 0.2],
+                [0.2, 0.35],
+                [0.35, 0.3],
+                [0.25, 0.2],
+            ],
+            [-0.496289, -0.41516, -0.41869, -0.24152, -0.040783, -0.042361],
+        ),
+    ],
+)
+def test_ridge_valley_keeps_its_original_shape(func, points, expected):
+    # Values from before the valley was rewritten as a standard rotated
+    # Gaussian: along the valley the function stays low, across it it rises
+    np.testing.assert_allclose(func(points), expected, atol=2e-6)
+
+
 def test_strangulation_center_peak_and_dips(grid):
     np.testing.assert_allclose(grid_argmax(twoD.strangulation, grid), [0.5, 0.5])
     np.testing.assert_allclose(twoD.strangulation([0.5, 0.5]), 1, atol=1e-12)

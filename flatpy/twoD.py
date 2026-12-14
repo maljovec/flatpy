@@ -485,14 +485,15 @@ def ridge(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
             + e^{-(x^2 + y^2) / 0.005}
             - e^{-q(x - 0.25,\, y - 0.25)} \right],
 
-    with :math:`q(u, v) = a u^2 + 2 b u v + c v^2` and, for
-    :math:`\theta = \pi / 3`, :math:`\sigma_x = 0.05`, :math:`\sigma_y = 0.04`,
+    with :math:`q(u, v) = a u^2 + 2 b u v + c v^2` the exponent of a Gaussian
+    with widths :math:`\sigma_x = 0.123928` and :math:`\sigma_y = 0.0322767`
+    rotated clockwise by :math:`\theta = 48.6114^\circ`,
 
     .. math::
 
         a = \frac{\cos^2\theta}{2\sigma_x^2} + \frac{\sin^2\theta}{2\sigma_y^2},
         \quad
-        b = \frac{\sin 2\theta}{4\sigma_x^2} + \frac{\sin 2\theta}{4\sigma_y^2},
+        b = -\frac{\sin 2\theta}{4\sigma_x^2} + \frac{\sin 2\theta}{4\sigma_y^2},
         \quad
         c = \frac{\sin^2\theta}{2\sigma_x^2} + \frac{\cos^2\theta}{2\sigma_y^2}.
 
@@ -509,22 +510,17 @@ def ridge(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
 
     Notes
     -----
-    The first term is a ridge along :math:`x = 0.75`; the last is an
-    elliptical valley whose global minimum is near :math:`(0.2504, 0.2495)`,
-    where :math:`f \approx -0.49654`.
-
-    The usual rotated-Gaussian form has
-    :math:`b = -\sin 2\theta / (4\sigma_x^2) + \sin 2\theta / (4\sigma_y^2)`;
-    here both terms of :math:`b` are positive, so the valley is not a
-    Gaussian with widths :math:`\sigma_x, \sigma_y` rotated by :math:`\theta`.
-    The formula above is what is implemented. Original to flatpy.
+    The first term is a ridge along :math:`x = 0.75`; the last is a long,
+    narrow valley running from upper left to lower right, whose global
+    minimum is near :math:`(0.2504, 0.2495)`, where :math:`f \approx -0.49654`.
+    Original to flatpy.
     """
     x, y = unpack_2d(_x)
-    theta = math.pi / 3.0
-    sigx = 0.05
-    sigy = 0.04
+    theta = math.radians(48.6114)
+    sigx = 0.123928
+    sigy = 0.0322767
     a = np.cos(theta) ** 2 / (2 * sigx**2) + np.sin(theta) ** 2 / (2 * sigy**2)
-    b = np.sin(2 * theta) / (4 * sigx**2) + np.sin(2 * theta) / (4 * sigy**2)
+    b = -np.sin(2 * theta) / (4 * sigx**2) + np.sin(2 * theta) / (4 * sigy**2)
     c = np.sin(theta) ** 2 / (2 * sigx**2) + np.cos(theta) ** 2 / (2 * sigy**2)
 
     return 0.01 * y + 0.5 * (
@@ -569,15 +565,15 @@ def ridge_rounded(_x: npt.ArrayLike) -> npt.NDArray[np.float64]:
     -----
     The ridge along :math:`x = 0.75` now fades away from :math:`y = 0.5`, and
     the bumps and valley move inward. The global minimum is near
-    :math:`(0.3005, 0.2494)`, where :math:`f \approx -0.49630`. It shares the
-    sign of :math:`b` noted in :func:`ridge`. Original to flatpy.
+    :math:`(0.3005, 0.2494)`, where :math:`f \approx -0.49630`. Original to
+    flatpy.
     """
     x, y = unpack_2d(_x)
-    theta = math.pi / 3.0
-    sigx = 0.05
-    sigy = 0.04
+    theta = math.radians(48.6114)
+    sigx = 0.123928
+    sigy = 0.0322767
     a = np.cos(theta) ** 2 / (2 * sigx**2) + np.sin(theta) ** 2 / (2 * sigy**2)
-    b = np.sin(2 * theta) / (4 * sigx**2) + np.sin(2 * theta) / (4 * sigy**2)
+    b = -np.sin(2 * theta) / (4 * sigx**2) + np.sin(2 * theta) / (4 * sigy**2)
     c = np.sin(theta) ** 2 / (2 * sigx**2) + np.cos(theta) ** 2 / (2 * sigy**2)
 
     return 0.01 * y + 0.5 * (
