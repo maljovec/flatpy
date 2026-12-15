@@ -1,6 +1,11 @@
 """Sphinx configuration for the flatpy documentation."""
 
+import sys
 from importlib.metadata import version as get_version
+from pathlib import Path
+
+# Local extensions
+sys.path.insert(0, str(Path(__file__).parent / "_ext"))
 
 project = "flatpy"
 author = "Dan Maljovec"
@@ -14,6 +19,7 @@ extensions = [
     "sphinx.ext.autodoc",
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
+    "function_pictures",
 ]
 
 master_doc = "index"
@@ -24,3 +30,8 @@ autodoc_typehints = "description"
 
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["_static"]
+
+# Figures drawn by the function_pictures extension
+plot_formats = [("png", 100), ("hires.png", 200)]
+plot_html_show_source_link = False
+plot_html_show_formats = False
