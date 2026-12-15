@@ -79,23 +79,66 @@ def test_add_nonparametric_uniform_noise_without_outliers(field):
     assert np.all(np.abs(noisy) <= 0.1)
 
 
-def test_add_simulated_simplicity_breaks_ties(field):
+def flat_top():
+    # A 7x7 bump with a 3x3 flat top, then rings of 2s and 1s
+    rows, cols = np.indices((7, 7))
+    distance = np.maximum(np.abs(rows - 3), np.abs(cols - 3))
+    return np.minimum(3, 4 - distance).astype(float)
+
+
+def strict_maxima(field):
+    padded = np.pad(field, 1, constant_values=-np.inf)
+    rows, cols = field.shape
+    is_max = np.ones(field.shape, dtype=bool)
+    for dr in (-1, 0, 1):
+        for dc in (-1, 0, 1):
+            if dr or dc:
+                neighbor = padded[1 + dr : 1 + dr + rows, 1 + dc : 1 + dc + cols]
+                is_max &= field > neighbor
+    return list(zip(*np.nonzero(is_max)))
+
+
+@pytest.mark.parametrize("shape", [(7,), (3, 5), (5, 3), (2, 3, 4)])
+def test_add_simulated_simplicity_makes_every_value_distinct(shape):
+    result = utils.add_simulated_simplicity(np.zeros(shape))
+    assert result.shape == shape
+    assert len(np.unique(result)) == result.size
+
+
+def test_add_simulated_simplicity_orders_ties_by_index():
+    result = utils.add_simulated_simplicity(np.zeros((3, 4)))
+    assert np.all(np.diff(result.ravel()) > 0)
+    assert np.all(result < 1e-6)
+
+
+def test_add_simulated_simplicity_keeps_the_order_of_distinct_values():
+    field = (
+        np.random.default_rng(0)
+        .permutation(np.repeat(np.arange(10.0), 5))
+        .reshape(5, 10)
+    )
     result = utils.add_simulated_simplicity(field)
-    assert result.shape == (4, 4)
-    assert len(np.unique(result)) > 1
-    assert np.all(np.abs(result) <= 2e-6)
+    assert np.all(np.floor(result) == field)
 
 
-def test_add_simulated_simplicity_modifies_in_place(field):
-    assert utils.add_simulated_simplicity(field) is field
+def test_add_simulated_simplicity_gives_a_flat_top_one_maximum():
+    field = flat_top()
+    assert strict_maxima(field) == []
+    assert strict_maxima(utils.add_simulated_simplicity(field)) == [(4, 4)]
 
 
-def test_add_simulated_simplicity_varies_only_along_last_axis(field):
+def test_add_simulated_simplicity_leaves_its_input_unchanged():
+    field = flat_top()
     result = utils.add_simulated_simplicity(field)
-    np.testing.assert_allclose(result, np.broadcast_to(result[0], result.shape))
-    np.testing.assert_allclose(result[0], 2e-6 * np.linspace(0, 1, 4))
+    assert result is not field
+    np.testing.assert_array_equal(field, flat_top())
 
 
-def test_add_simulated_simplicity_rejects_mismatched_axes():
-    with pytest.raises(ValueError):
-        utils.add_simulated_simplicity(np.zeros((3, 4)))
+def test_add_simulated_simplicity_rejects_epsilon_larger_than_a_gap():
+    with pytest.raises(ValueError, match="smallest gap"):
+        utils.add_simulated_simplicity(np.array([0.0, 1e-7, 1e-7]))
+
+
+def test_add_simulated_simplicity_rejects_epsilon_lost_to_rounding():
+    with pytest.raises(ValueError, match="too small"):
+        utils.add_simulated_simplicity(np.full(4, 1e12))
