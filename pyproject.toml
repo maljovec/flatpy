@@ -28,6 +28,7 @@ dynamic = ["version"]
 [project.urls]
 Documentation = "https://flatpy.readthedocs.io"
 Source = "https://github.com/maljovec/flatpy"
+Changelog = "https://github.com/maljovec/flatpy/releases"
 Issues = "https://github.com/maljovec/flatpy/issues"
 
 [tool.bandit]
