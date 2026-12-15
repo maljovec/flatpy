@@ -165,32 +165,49 @@ def add_nonparametric_uniform_noise(
 def add_simulated_simplicity(
     field: npt.NDArray[np.float64], epsilon: float = 1e-6
 ) -> npt.NDArray[np.float64]:
-    """Add a tiny ramp to a field to break ties between equal values.
+    """Break ties between equal values in a field, ordering them by index.
 
-    For each axis ``k`` of ``field``, adds
-    ``epsilon * np.linspace(0, 1, field.shape[k])``. Each ramp broadcasts
-    along the last axis, so the total offset varies only along the last axis.
+    Adds ``epsilon * i / field.size`` to the value at row-major index ``i``, so
+    every value becomes distinct and equal values are ordered by their index,
+    as in Edelsbrunner and Mücke's simulation of simplicity. A flat region
+    therefore has a single maximum, at its highest-index cell, and a single
+    minimum, at its lowest. Values that already differ keep their order.
 
     Parameters
     ----------
     field : numpy.ndarray
-        An array of function values. Every axis must have length 1 or the
-        length of the last axis, or NumPy raises ``ValueError`` when
-        broadcasting.
+        An array of function values, of any shape.
     epsilon : float
-        The height of each ramp.
+        The largest offset added. Must be smaller than the smallest gap
+        between distinct values in ``field``.
 
     Returns
     -------
     numpy.ndarray
-        ``field`` itself, modified in place.
+        A new array with the offsets added; ``field`` is left unchanged.
 
-    Notes
-    -----
-    This only partly implements simulated simplicity: values that tie along
-    any axis but the last stay tied.
+    Raises
+    ------
+    ValueError
+        If ``epsilon`` is not smaller than the smallest gap between distinct
+        values, or is too small to separate equal values at their magnitude.
+
+    References
+    ----------
+    H. Edelsbrunner and E. P. Mücke, "Simulation of simplicity: a technique
+    to cope with degenerate cases in geometric algorithms", ACM Transactions
+    on Graphics 9(1), 66-104, 1990.
     """
-    # TODO: this is not right
-    for d in range(len(field.shape)):
-        field += epsilon * np.linspace(0, 1, field.shape[d])
-    return field
+    field = np.asarray(field, dtype=np.float64)
+    distinct = np.unique(field)
+    if len(distinct) > 1 and epsilon >= np.min(np.diff(distinct)):
+        raise ValueError(
+            "epsilon must be smaller than the smallest gap between distinct values"
+        )
+    offsets = np.arange(field.size).reshape(field.shape) / field.size
+    result = field + epsilon * offsets
+    if len(np.unique(result)) < field.size:
+        raise ValueError(
+            "epsilon is too small to separate equal values at this magnitude"
+        )
+    return result
